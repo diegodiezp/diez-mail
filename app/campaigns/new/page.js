@@ -924,7 +924,7 @@ function NewCampaignContent() {
               const suppressed = !!person.doNotEmail;
               return (
                 <label
-                  key={person.email}
+                  key={person.id || person.email}
                   className={`flex items-center gap-2.5 px-3 py-2.5 border-b border-gallery-border transition-colors ${
                     suppressed
                       ? 'bg-gray-50 opacity-50 cursor-not-allowed'
