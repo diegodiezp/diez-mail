@@ -4,6 +4,10 @@ import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 // "All" is always the first filter; the rest come from Airtable
+// Same normalization the server uses (lib/airtable normEmail), so the
+// "sent" mark matches regardless of upper/lowercase in Airtable.
+const norm = (e) => String(e || '').trim().toLowerCase();
+
 const NO_PLURAL = new Set(['Indebt', 'Pruebas']);
 const ALL_FILTER = { value: '', label: 'All' };
 
@@ -185,7 +189,7 @@ function NewCampaignContent() {
           const sent = new Set();
           data.events.forEach((ev) => {
             if (ev['Event Type'] === 'Sent' && ev['Recipient Email']) {
-              sent.add(ev['Recipient Email']);
+              sent.add(norm(ev['Recipient Email']));
             }
           });
           setAlreadySentEmails(sent);
@@ -316,7 +320,10 @@ function NewCampaignContent() {
   const selectAll = () =>
     setSelected((prev) => {
       const next = new Set(prev);
-      filteredPeople.forEach((p) => { if (!p.doNotEmail) next.add(p.email); });
+      filteredPeople.forEach((p) => {
+        // Skip suppressed contacts and anyone this campaign already reached
+        if (!p.doNotEmail && !alreadySentEmails.has(norm(p.email))) next.add(p.email);
+      });
       return next;
     });
 
@@ -913,7 +920,7 @@ function NewCampaignContent() {
             <div className="p-6 text-center text-2xs text-gallery-light">No contacts found</div>
           ) : (
             sortedPeople.map((person) => {
-              const wasSent = alreadySentEmails.has(person.email);
+              const wasSent = alreadySentEmails.has(norm(person.email));
               const suppressed = !!person.doNotEmail;
               return (
                 <label
