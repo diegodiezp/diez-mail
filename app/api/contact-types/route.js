@@ -9,6 +9,10 @@ const AIRTABLE_BASE_ID  = process.env.AIRTABLE_BASE_ID;
 const AIRTABLE_TABLE_ID = process.env.AIRTABLE_PEOPLE_TABLE_ID || 'tbl3NlUODD2Ztq3sl';
 const TYPE_FIELD_NAME   = 'Type';
 
+// Without this, Next 14 renders this GET handler statically at build time,
+// so new Type options added in Airtable never show up until the next deploy.
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   try {
     const res = await fetch(
@@ -17,6 +21,7 @@ export async function GET() {
         headers: {
           Authorization: `Bearer ${process.env.AIRTABLE_PAT}`,
         },
+        cache: 'no-store',
       }
     );
 

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 // "All" is always the first filter; the rest come from Airtable
+const NO_PLURAL = new Set(['Indebt', 'Pruebas']);
 const ALL_FILTER = { value: '', label: 'All' };
 
 // Max recipients for a direct send before the Vercel function risks a
@@ -247,7 +248,9 @@ function NewCampaignContent() {
         if (data.options && Array.isArray(data.options)) {
           const dynamicFilters = data.options.map((name) => ({
             value: name,
-            label: name.endsWith('s') ? name : `${name}s`,
+            // Pluralize role-like names (Collector -> Collectors), but keep
+            // names that aren't countable nouns (e.g. Indebt) as they are.
+            label: name.endsWith('s') || NO_PLURAL.has(name) ? name : `${name}s`,
           }));
           setTypeFilters([ALL_FILTER, ...dynamicFilters]);
         }
