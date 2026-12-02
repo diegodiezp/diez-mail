@@ -141,14 +141,30 @@ export async function GET(request) {
       const opens = recipients.filter((r) => r.opened).length;
       const clicks = recipients.filter((r) => r.clicked).length;
 
+      // Send date = the first Sent event of the campaign. Drafts, and old
+      // campaigns whose Sent events are past the events window, fall back to
+      // when the campaign record was created.
+      let firstSent = null;
+      for (const e of events) {
+        if (e['Event Type'] === 'Sent' && e.Timestamp && (!firstSent || e.Timestamp < firstSent)) {
+          firstSent = e.Timestamp;
+        }
+      }
+
       return {
         ...c,
         _sent: sent,
         _opens: opens,
         _clicks: clicks,
         _openRate: sent > 0 ? ((opens / sent) * 100).toFixed(1) : 0,
+        _date: firstSent || c._createdTime || null,
       };
     });
+
+    // Most recent first
+    campaignsWithStats.sort(
+      (a, b) => new Date(b._date || 0) - new Date(a._date || 0)
+    );
 
     return NextResponse.json({ campaigns: campaignsWithStats });
   } catch (error) {

@@ -6,11 +6,19 @@ function sortCampaigns(campaigns, key, dir) {
   return [...campaigns].sort((a, b) => {
     let av, bv;
     if (key === 'name')      { av = a.Name || ''; bv = b.Name || ''; return dir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av); }
-    if (key === 'sent')      { av = a._sent || 0; bv = b._sent || 0; }
+    if (key === 'date')      { av = new Date(a._date || 0).getTime(); bv = new Date(b._date || 0).getTime(); }
+    if (key === 'sent')     { av = a._sent || 0; bv = b._sent || 0; }
     if (key === 'opens')     { av = a._opens || 0; bv = b._opens || 0; }
     if (key === 'openRate')  { av = parseFloat(a._openRate) || 0; bv = parseFloat(b._openRate) || 0; }
     return dir === 'asc' ? av - bv : bv - av;
   });
+}
+
+function formatDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d)) return '—';
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 function SortIcon({ active, dir }) {
@@ -21,8 +29,9 @@ function SortIcon({ active, dir }) {
 export default function CampaignsPage() {
   const [campaigns, setCampaigns] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [sortKey, setSortKey] = useState('name');
-  const [sortDir, setSortDir] = useState('asc');
+  // Default: send order, most recent first
+  const [sortKey, setSortKey] = useState('date');
+  const [sortDir, setSortDir] = useState('desc');
 
   useEffect(() => {
     fetch('/api/campaigns')
@@ -106,9 +115,10 @@ export default function CampaignsPage() {
         </div>
       ) : (
         <div className="border border-gallery-border bg-gallery-white">
-          <div className="hidden sm:grid grid-cols-[1fr_80px_80px_80px_80px] gap-4 px-5 py-2 border-b border-gallery-border bg-gallery-bg">
+          <div className="hidden sm:grid grid-cols-[1fr_100px_80px_80px_80px_80px] gap-4 px-5 py-2 border-b border-gallery-border bg-gallery-bg">
             {[
               { key: 'name',     label: 'Campaign' },
+              { key: 'date',     label: 'Date' },
               { key: 'status',   label: 'Status', noSort: true },
               { key: 'sent',     label: 'Sent' },
               { key: 'opens',    label: 'Opens' },
@@ -128,7 +138,7 @@ export default function CampaignsPage() {
           {sorted.map((c) => (
             <div
               key={c.id}
-              className="grid grid-cols-1 sm:grid-cols-[1fr_80px_80px_80px_80px] gap-1 sm:gap-4 items-center px-4 sm:px-5 py-4 border-b border-gallery-border last:border-0 hover:bg-gallery-bg transition-colors cursor-pointer"
+              className="grid grid-cols-1 sm:grid-cols-[1fr_100px_80px_80px_80px_80px] gap-1 sm:gap-4 items-center px-4 sm:px-5 py-4 border-b border-gallery-border last:border-0 hover:bg-gallery-bg transition-colors cursor-pointer"
               onClick={() => (window.location.href = `/campaigns/${c.id}`)}
             >
               <div className="min-w-0">
@@ -146,6 +156,11 @@ export default function CampaignsPage() {
                 {c.Subject && c.Subject !== c.Name && (
                   <div className="text-2xs text-gallery-mid mt-0.5 truncate">{c.Subject}</div>
                 )}
+                <div className="sm:hidden text-2xs text-gallery-mid mt-0.5">{formatDate(c._date)}</div>
+              </div>
+
+              <div className="hidden sm:block text-sm text-gallery-mid tabular-nums whitespace-nowrap">
+                {formatDate(c._date)}
               </div>
 
               <div className="hidden sm:block">
